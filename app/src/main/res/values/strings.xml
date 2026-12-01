@@ -181,6 +181,11 @@
     <string name="auto_aot_enabled">AOT-проверка после загрузки включена</string>
     <string name="auto_aot_disabled">AOT-проверка после загрузки выключена</string>
     <string name="auto_aot_failed">AOT-компиляция после загрузки не выполнена: %1$s</string>
+    <string name="auto_disable_hotspot">Выключать точку доступа после загрузки</string>
+    <string name="auto_disable_hotspot_description">После холодной загрузки ГУ отключает Wi-Fi точку доступа, если не активен CarPlay. Действует со следующей загрузки</string>
+    <string name="auto_hotspot_enabled">Автовыключение точки доступа после загрузки включено</string>
+    <string name="auto_hotspot_disabled">Автовыключение точки доступа после загрузки выключено</string>
+    <string name="auto_hotspot_failed">Не удалось выключить точку доступа после загрузки</string>
 
     <string name="section_bt_fallback">Bluetooth после CarPlay</string>
     <string name="bt_fallback_description">Обходит блокировку автоподключения Bluetooth на Geely Atlas (G636) после беспроводного CarPlay. Не мешает CarPlay, когда iPhone рядом: при загрузке, пробуждении или ошибке CarPlay сбрасывает застрявший key_carplay_disconnect_address, при необходимости сдвигает MAC CarPlay в конец key_device_address и перезапускает com.autolink.bluetoothservice.</string>

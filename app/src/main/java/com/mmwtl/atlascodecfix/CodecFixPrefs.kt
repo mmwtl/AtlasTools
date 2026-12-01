@@ -44,6 +44,14 @@ class CodecFixPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_AOT_COMPILE, false)
         set(value) = prefs.edit { putBoolean(KEY_AUTO_AOT_COMPILE, value) }
 
+    var autoDisableHotspot: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_DISABLE_HOTSPOT, false)
+        set(value) = prefs.edit { putBoolean(KEY_AUTO_DISABLE_HOTSPOT, value) }
+
+    internal var autoDisableHotspotBootCount: Int
+        get() = prefs.getInt(KEY_AUTO_DISABLE_HOTSPOT_BOOT_COUNT, -1)
+        set(value) = prefs.edit { putInt(KEY_AUTO_DISABLE_HOTSPOT_BOOT_COUNT, value) }
+
     /** Package names the user added to the AOT list in addition to [AotCatalog]. */
     var aotCustomPackages: Set<String>
         get() = prefs.getStringSet(KEY_AOT_CUSTOM_PACKAGES, null).orEmpty()
@@ -63,7 +71,7 @@ class CodecFixPrefs(context: Context) {
 
     /** True when the background job has any work: ADB is on and at least one auto action is. */
     val autoWorkEnabled: Boolean
-        get() = adbEnabled && (autoApplyCodecFix || autoAotCompile)
+        get() = adbEnabled && (autoApplyCodecFix || autoAotCompile || autoDisableHotspot)
 
     var autoBtFallback: Boolean
         get() = prefs.getBoolean(KEY_AUTO_BT_FALLBACK, false)
@@ -146,6 +154,8 @@ class CodecFixPrefs(context: Context) {
         private const val KEY_ADB_PORT = "adb_port"
         private const val KEY_AUTO_APPLY = "auto_apply"
         private const val KEY_AUTO_AOT_COMPILE = "auto_aot_compile"
+        private const val KEY_AUTO_DISABLE_HOTSPOT = "auto_disable_hotspot"
+        private const val KEY_AUTO_DISABLE_HOTSPOT_BOOT_COUNT = "auto_disable_hotspot_boot_count"
         private const val KEY_AOT_CUSTOM_PACKAGES = "aot_custom_packages"
         private const val KEY_AOT_CATALOG_MIGRATED = "aot_catalog_migrated"
         private const val KEY_AUTO_APPLY_DELAY_SECONDS = "auto_apply_delay_seconds"

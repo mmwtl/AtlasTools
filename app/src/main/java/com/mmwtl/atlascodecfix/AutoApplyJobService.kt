@@ -105,6 +105,34 @@ class AutoApplyJobService : JobService() {
             }
         }
 
+        // Hotspot disable runs at most once per cold boot so later idle re-triggers never turn
+        // off a hotspot the user enabled during a drive.
+        if (prefs.autoDisableHotspot) {
+            val currentBootCount = app.currentBootCount()
+            if (HotspotBootGuard.shouldRun(
+                    currentBootCount = currentBootCount,
+                    lastHandledBootCount = prefs.autoDisableHotspotBootCount,
+                    handledInProcess = app.hotspotDisabledInProcess
+                )
+            ) {
+                val result = app.hotspotRepository.disableIfNeeded()
+                if (!runGuard.isCurrent(runToken)) return false
+                if (result.succeeded) {
+                    if (currentBootCount > 0) {
+                        prefs.autoDisableHotspotBootCount = currentBootCount
+                    }
+                    app.hotspotDisabledInProcess = true
+                    Log.i(TAG, "Auto disable hotspot: ${result.outcome}")
+                } else {
+                    val message = result.output
+                        .trim()
+                        .takeLast(ERROR_TEXT_LIMIT)
+                        .ifBlank { getString(R.string.auto_hotspot_failed) }
+                    if (result.retryable) retryableMessages += message else finalMessages += message
+                }
+            }
+        }
+
         // AOT runs after the codec step and only recompiles packages that lost the speed filter,
         // so a retry of the whole job is idempotent for both steps.
         if (prefs.autoAotCompile) {

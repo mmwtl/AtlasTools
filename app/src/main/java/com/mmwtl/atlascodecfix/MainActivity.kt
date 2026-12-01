@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
                         onDismiss = viewModel::dismissAotPicker
                     ),
                     onAutoAotCompileChange = viewModel::setAutoAotCompile,
+                    onAutoDisableHotspotChange = viewModel::setAutoDisableHotspot,
                     onBtTabOpened = viewModel::onBtTabOpened,
                     onBtRefresh = viewModel::refreshBtStatus,
                     onBtRunManual = viewModel::runBtFallbackManual,
@@ -218,6 +219,7 @@ private fun CodecFixScreen(
     onAotCompilePackage: (AotPackage) -> Unit,
     aotPickerEvents: AotPickerEvents,
     onAutoAotCompileChange: (Boolean) -> Unit,
+    onAutoDisableHotspotChange: (Boolean) -> Unit,
     onBtTabOpened: () -> Unit,
     onBtRefresh: () -> Unit,
     onBtRunManual: () -> Unit,
@@ -345,6 +347,7 @@ private fun CodecFixScreen(
                         onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
                         onAutoApplyDelayChange = onAutoApplyDelayChange,
                         onAutoAotCompileChange = onAutoAotCompileChange,
+                        onAutoDisableHotspotChange = onAutoDisableHotspotChange,
                         onAutoBtFallbackChange = onAutoBtFallbackChange,
                         onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                         onErrorNotificationsChange = onErrorNotificationsChange
@@ -1012,6 +1015,7 @@ private fun AutostartTab(
     onAutoApplyCodecFixChange: (Boolean) -> Unit,
     onAutoApplyDelayChange: (String) -> Unit,
     onAutoAotCompileChange: (Boolean) -> Unit,
+    onAutoDisableHotspotChange: (Boolean) -> Unit,
     onAutoBtFallbackChange: (Boolean) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onErrorNotificationsChange: (Boolean) -> Unit
@@ -1057,6 +1061,14 @@ private fun AutostartTab(
             checked = state.autoAotCompile,
             enabled = (state.adbEnabled || state.autoAotCompile) && !state.isBusy,
             onCheckedChange = onAutoAotCompileChange
+        )
+
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_disable_hotspot),
+            description = stringResource(R.string.auto_disable_hotspot_description),
+            checked = state.autoDisableHotspot,
+            enabled = (state.adbEnabled || state.autoDisableHotspot) && !state.isBusy,
+            onCheckedChange = onAutoDisableHotspotChange
         )
 
         SwitchSettingRow(

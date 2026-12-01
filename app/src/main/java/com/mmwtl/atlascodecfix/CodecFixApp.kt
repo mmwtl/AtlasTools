@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,10 @@ class CodecFixApp : Application() {
         private set
     lateinit var btFallbackRepository: BtFallbackRepository
         private set
+    lateinit var hotspotRepository: HotspotRepository
+        private set
+    @Volatile
+    var hotspotDisabledInProcess: Boolean = false
     val btFallbackLoopGuard = BtFallbackLoopGuard()
     lateinit var btFallbackMonitor: BtFallbackMonitor
         private set
@@ -45,12 +50,17 @@ class CodecFixApp : Application() {
             isDebuggable = ::isDebuggablePackage
         )
         btFallbackRepository = BtFallbackRepository(adbClient)
+        hotspotRepository = HotspotRepository(adbClient)
         btFallbackMonitor = BtFallbackMonitor(this)
         errorNotifier = ErrorNotifier(this, prefs)
         manualApplyNotifier = ManualApplyNotifier(this)
         _btFallbackLastRun.value = prefs.btFallbackLastRun
         btFallbackMonitor.syncRegistration()
     }
+
+    fun currentBootCount(): Int = runCatching {
+        Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1)
+    }.getOrDefault(-1)
 
     fun updateBtFallbackStatus(status: BtFallbackStatus) {
         _btFallbackStatus.value = status

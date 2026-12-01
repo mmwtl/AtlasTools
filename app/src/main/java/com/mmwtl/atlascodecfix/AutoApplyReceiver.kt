@@ -13,6 +13,9 @@ class AutoApplyReceiver : BroadcastReceiver() {
         }
 
         val app = context.applicationContext as CodecFixApp
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            app.hotspotDisabledInProcess = false
+        }
         app.btFallbackMonitor.syncRegistration()
 
         val scheduled = if (intent.action == Intent.ACTION_USER_UNLOCKED) {

@@ -367,6 +367,40 @@ class CodecFixViewModel(
         _state.update { it.copy(autoAotCompile = enabled, status = status) }
     }
 
+    fun setAutoDisableHotspot(enabled: Boolean) {
+        if (_state.value.isBusy) return
+        if (enabled && !_state.value.adbEnabled) {
+            _state.update {
+                it.copy(autoDisableHotspot = false, status = text(R.string.enable_adb_first))
+            }
+            return
+        }
+        app.prefs.autoDisableHotspot = enabled
+        app.prefs.autoApplyRetryCount = 0
+        val scheduled = if (enabled) {
+            // Apply starting from the next cold boot so toggling the switch does not drop an
+            // active hotspot during the current session.
+            val currentBootCount = app.currentBootCount()
+            if (currentBootCount > 0) {
+                app.prefs.autoDisableHotspotBootCount = currentBootCount
+            }
+            app.hotspotDisabledInProcess = true
+            AutoApplyScheduler.schedule(app, resetRetries = true)
+        } else {
+            app.prefs.autoDisableHotspotBootCount = -1
+            app.hotspotDisabledInProcess = false
+            cancelAutoApplyIfUnused()
+            true
+        }
+        val status = when {
+            enabled && scheduled -> text(R.string.auto_hotspot_enabled)
+            enabled -> text(R.string.auto_apply_schedule_failed)
+            else -> text(R.string.auto_hotspot_disabled)
+        }
+        if (!scheduled) notifyError(text(R.string.app_name), status)
+        _state.update { it.copy(autoDisableHotspot = enabled, status = status) }
+    }
+
     fun onBtTabOpened() {
         val current = _state.value
         if (current.btStatus == null && current.adbEnabled && !current.isBusy) {
@@ -736,6 +770,7 @@ class CodecFixViewModel(
             skipCompatibilityCheck = prefs.skipCompatibilityCheck,
             errorNotificationsEnabled = prefs.errorNotificationsEnabled,
             autoAotCompile = prefs.autoAotCompile,
+            autoDisableHotspot = prefs.autoDisableHotspot,
             aotPackages = app.aotPackages(),
             autoBtFallback = prefs.autoBtFallback,
             btStatus = app.btFallbackStatus.value,
@@ -922,6 +957,7 @@ data class CodecFixScreenState(
     val status: String? = null,
     val confirmation: ApplyConfirmation? = null,
     val autoAotCompile: Boolean = false,
+    val autoDisableHotspot: Boolean = false,
     /** `null` until the AOT state has been read from the device. */
     val aotStatuses: List<AotPackageStatus>? = null,
     /** The catalog plus the user's own selection, in compile order. */
