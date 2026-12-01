@@ -191,7 +191,6 @@
     <string name="bt_fallback_description">Обходит блокировку автоподключения Bluetooth на Geely Atlas (G636) после беспроводного CarPlay. Не мешает CarPlay, когда iPhone рядом: при загрузке, пробуждении или ошибке CarPlay сбрасывает застрявший key_carplay_disconnect_address, при необходимости сдвигает MAC CarPlay в конец key_device_address и перезапускает com.autolink.bluetoothservice.</string>
     <string name="auto_bt_fallback">Автообход после CarPlay</string>
     <string name="auto_bt_fallback_description">Срабатывает после загрузки, пробуждения (im_mode=6) и carplaystatus=0, если CarPlay не активен, Bluetooth включён и ничего не подключено</string>
-    <string name="auto_bt_fallback_accessibility_hint">Для отслеживания пробуждения и статуса CarPlay в фоне включите «Надёжный автозапуск Atlas Tools» в спецвозможностях.</string>
     <string name="action_bt_fallback_run">Запустить обход</string>
     <string name="section_bt_diagnostics">Диагностика Bluetooth и CarPlay</string>
     <string name="bt_diag_unchecked">Не проверено</string>

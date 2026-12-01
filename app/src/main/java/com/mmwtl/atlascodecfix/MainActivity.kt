@@ -329,8 +329,6 @@ private fun CodecFixScreen(
                         onOpened = onBtTabOpened,
                         onRefresh = onBtRefresh,
                         onRunManual = onBtRunManual,
-                        onAutoBtFallbackChange = onAutoBtFallbackChange,
-                        onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                         onOpenConnection = { selectedTab = CodecFixTab.CONNECTION }
                     )
                     CodecFixTab.CONNECTION -> ConnectionTab(
@@ -681,8 +679,6 @@ private fun BluetoothTab(
     onOpened: () -> Unit,
     onRefresh: () -> Unit,
     onRunManual: () -> Unit,
-    onAutoBtFallbackChange: (Boolean) -> Unit,
-    onOpenAccessibilitySettings: () -> Unit,
     onOpenConnection: () -> Unit
 ) {
     LaunchedEffect(Unit) { onOpened() }
@@ -698,20 +694,6 @@ private fun BluetoothTab(
             ?.let { hint ->
                 ConnectionHintRow(hint = hint, onOpenConnection = onOpenConnection)
             }
-
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_bt_fallback),
-            description = stringResource(R.string.auto_bt_fallback_description),
-            checked = state.autoBtFallback,
-            enabled = (state.adbEnabled || state.autoBtFallback) && !state.isBusy,
-            onCheckedChange = onAutoBtFallbackChange
-        )
-
-        Text(
-            text = stringResource(R.string.auto_bt_fallback_accessibility_hint),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp
-        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -736,15 +718,6 @@ private fun BluetoothTab(
             ) {
                 Text(stringResource(R.string.action_check))
             }
-        }
-
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isBusy,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onOpenAccessibilitySettings
-        ) {
-            Text(stringResource(R.string.open_accessibility_settings))
         }
     }
 
