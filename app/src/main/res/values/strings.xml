@@ -13,10 +13,8 @@
 
     <string name="tab_profile">Кодеки</string>
     <string name="tab_aot">AOT</string>
-    <string name="tab_bluetooth">BT</string>
-    <string name="tab_connection">Подключение</string>
-    <string name="tab_autostart">Автозапуск</string>
-    <string name="tab_diagnostics">Диагностика</string>
+    <string name="tab_bluetooth">Bluetooth</string>
+    <string name="tab_settings">Настройки</string>
     <string name="status_show_more">Подробнее</string>
     <string name="status_show_less">Свернуть</string>
     <string name="status_busy">Выполняется операция</string>
@@ -65,6 +63,7 @@
     <string name="adb_connecting">ADB подключается</string>
     <string name="adb_disconnecting">ADB отключается</string>
     <string name="adb_disconnected">ADB отключён</string>
+    <string name="adb_error_short">Ошибка ADB</string>
     <string name="adb_error">ADB ошибка: %1$s</string>
     <string name="adb_endpoint_invalid">Укажите корректный адрес и порт ADB</string>
     <string name="adb_connect_failed">Не удалось подключиться к ADB</string>
@@ -195,10 +194,13 @@
     <string name="section_bt_diagnostics">Диагностика Bluetooth и CarPlay</string>
     <string name="bt_diag_unchecked">Не проверено</string>
     <string name="bt_diag_empty">пусто</string>
+    <string name="bt_diag_carplay_disconnect_title">Блокировка автоподключения</string>
     <string name="bt_diag_carplay_disconnect_label">key_carplay_disconnect_address</string>
     <string name="bt_diag_carplay_disconnect_clear">пусто (не заблокировано)</string>
     <string name="bt_diag_carplay_disconnect_blocked">%1$s (блокирует автоподключение BT)</string>
+    <string name="bt_diag_device_address_title">Список устройств Bluetooth</string>
     <string name="bt_diag_device_address_label">key_device_address</string>
+    <string name="bt_diag_carplay_status_title">Статус CarPlay</string>
     <string name="bt_diag_carplay_status_label">sys.autolink.carplay.status</string>
     <string name="bt_diag_carplay_status_active">1 (CarPlay активен)</string>
     <string name="bt_diag_carplay_status_inactive">0 (CarPlay не активен)</string>

@@ -7,12 +7,10 @@ enum class CodecFixTab(@param:StringRes val titleRes: Int) {
     PROFILE(R.string.tab_profile),
     AOT(R.string.tab_aot),
     BLUETOOTH(R.string.tab_bluetooth),
-    CONNECTION(R.string.tab_connection),
-    AUTOSTART(R.string.tab_autostart),
-    DIAGNOSTICS(R.string.tab_diagnostics)
+    SETTINGS(R.string.tab_settings)
 }
 
-/** Why the profile tab should point the user to the connection tab. */
+/** Why a tool tab should point the user to the settings/connection section. */
 enum class ProfileConnectionHint(@param:StringRes val messageRes: Int) {
     ADB_DISABLED(R.string.profile_hint_adb_disabled),
     ADB_NOT_CONNECTED(R.string.profile_hint_adb_not_connected)
@@ -20,7 +18,7 @@ enum class ProfileConnectionHint(@param:StringRes val messageRes: Int) {
 
 object CodecFixScreenRules {
     /**
-     * Returns the one-line hint shown above the profile actions, or `null` when the connection is
+     * Returns the one-line hint shown above the tool actions, or `null` when the connection is
      * usable or still being established. This only affects presentation; button availability keeps
      * using the view model state directly.
      */

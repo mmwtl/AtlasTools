@@ -12,9 +12,7 @@ class CodecFixScreenRulesTest {
                 CodecFixTab.PROFILE,
                 CodecFixTab.AOT,
                 CodecFixTab.BLUETOOTH,
-                CodecFixTab.CONNECTION,
-                CodecFixTab.AUTOSTART,
-                CodecFixTab.DIAGNOSTICS
+                CodecFixTab.SETTINGS
             ),
             CodecFixTab.entries.toList()
         )

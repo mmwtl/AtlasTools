@@ -15,26 +15,33 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -45,16 +52,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,8 +87,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -187,6 +194,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private val WIDE_LAYOUT_BREAKPOINT = 600.dp
+private val CONTENT_MAX_WIDTH = 760.dp
+private val CONTROL_CORNER = 8.dp
+private val CARD_CORNER = 12.dp
+
 @Composable
 private fun CodecFixScreen(
     state: CodecFixScreenState,
@@ -254,7 +266,7 @@ private fun CodecFixScreen(
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(CARD_CORNER)
         )
     }
 
@@ -262,106 +274,325 @@ private fun CodecFixScreen(
 
     var selectedTab by rememberSaveable { mutableStateOf(CodecFixTab.PROFILE) }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
+        val isWide = maxWidth >= WIDE_LAYOUT_BREAKPOINT
+        val horizontalPadding = if (isWide) 20.dp else 16.dp
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopStatusBar(
+                state = state,
+                horizontalPadding = horizontalPadding,
+                onOpenSettings = { selectedTab = CodecFixTab.SETTINGS }
             )
-            StatusHeader(state)
-        }
 
-        PrimaryTabRow(
-            selectedTabIndex = selectedTab.ordinal,
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.primary
-        ) {
-            CodecFixTab.entries.forEach { tab ->
-                Tab(
-                    selected = selectedTab == tab,
-                    onClick = { selectedTab = tab },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    text = { Text(stringResource(tab.titleRes), fontWeight = FontWeight.Medium) }
-                )
+            if (!isWide) {
+                PrimaryTabRow(
+                    selectedTabIndex = selectedTab.ordinal,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    divider = { SectionDivider() }
+                ) {
+                    CodecFixTab.entries.forEach { tab ->
+                        Tab(
+                            selected = selectedTab == tab,
+                            onClick = { selectedTab = tab },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = {
+                                Text(
+                                    text = stringResource(tab.titleRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                    }
+                }
+            } else {
+                SectionDivider()
             }
-        }
 
-        // A separate composition per tab gives each tab its own scroll position.
-        key(selectedTab) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                when (selectedTab) {
-                    CodecFixTab.PROFILE -> ProfileTab(
-                        state = state,
-                        onVariantSelected = onVariantSelected,
-                        onApply = onApply,
-                        onRefresh = onRefresh,
-                        onOpenConnection = { selectedTab = CodecFixTab.CONNECTION }
+                if (isWide) {
+                    SideNavigationRail(
+                        selectedTab = selectedTab,
+                        onSelectTab = { selectedTab = it }
                     )
-                    CodecFixTab.AOT -> AotTab(
-                        state = state,
-                        onOpened = onAotTabOpened,
-                        onRefresh = onAotRefresh,
-                        onCompileOutdated = onAotCompileOutdated,
-                        onCompilePackage = onAotCompilePackage,
-                        onPickApps = aotPickerEvents.onOpen,
-                        onOpenConnection = { selectedTab = CodecFixTab.CONNECTION }
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+
+                // A separate composition per tab gives each tab its own scroll position.
+                key(selectedTab) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = horizontalPadding, vertical = 14.dp),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = CONTENT_MAX_WIDTH),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            when (selectedTab) {
+                                CodecFixTab.PROFILE -> ProfileTab(
+                                    state = state,
+                                    onVariantSelected = onVariantSelected,
+                                    onApply = onApply,
+                                    onRefresh = onRefresh,
+                                    onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
+                                )
+                                CodecFixTab.AOT -> AotTab(
+                                    state = state,
+                                    onOpened = onAotTabOpened,
+                                    onRefresh = onAotRefresh,
+                                    onCompileOutdated = onAotCompileOutdated,
+                                    onCompilePackage = onAotCompilePackage,
+                                    onPickApps = aotPickerEvents.onOpen,
+                                    onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
+                                )
+                                CodecFixTab.BLUETOOTH -> BluetoothTab(
+                                    state = state,
+                                    onOpened = onBtTabOpened,
+                                    onRefresh = onBtRefresh,
+                                    onRunManual = onBtRunManual,
+                                    onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
+                                )
+                                CodecFixTab.SETTINGS -> SettingsTab(
+                                    state = state,
+                                    isWide = isWide,
+                                    onAdbEnabledChange = onAdbEnabledChange,
+                                    onHostChange = onHostChange,
+                                    onAdbModeChange = onAdbModeChange,
+                                    onPortChange = onPortChange,
+                                    onConnect = onConnect,
+                                    onDisconnect = onDisconnect,
+                                    onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
+                                    onAutoApplyDelayChange = onAutoApplyDelayChange,
+                                    onAutoAotCompileChange = onAutoAotCompileChange,
+                                    onAutoDisableHotspotChange = onAutoDisableHotspotChange,
+                                    onAutoBtFallbackChange = onAutoBtFallbackChange,
+                                    onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                                    onErrorNotificationsChange = onErrorNotificationsChange,
+                                    onPreflight = onPreflight,
+                                    onDiagnostics = onDiagnostics,
+                                    onExportAnalysis = onExportAnalysis,
+                                    onSkipCompatibilityCheckChange = onSkipCompatibilityCheckChange,
+                                    onLoadCodecs = onLoadCodecs,
+                                    onHideCodecs = onHideCodecs,
+                                    onCodecHardwareChange = onCodecHardwareChange,
+                                    onCodecSoftwareChange = onCodecSoftwareChange,
+                                    onCodecAudioChange = onCodecAudioChange,
+                                    onCodecVideoChange = onCodecVideoChange
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideNavigationRail(
+    selectedTab: CodecFixTab,
+    onSelectTab: (CodecFixTab) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(164.dp)
+            .fillMaxHeight()
+            .padding(horizontal = 10.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        CodecFixTab.entries.forEach { tab ->
+            val selected = selectedTab == tab
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 46.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
                     )
-                    CodecFixTab.BLUETOOTH -> BluetoothTab(
-                        state = state,
-                        onOpened = onBtTabOpened,
-                        onRefresh = onBtRefresh,
-                        onRunManual = onBtRunManual,
-                        onOpenConnection = { selectedTab = CodecFixTab.CONNECTION }
+                    .selectable(
+                        selected = selected,
+                        role = Role.Tab,
+                        onClick = { onSelectTab(tab) }
                     )
-                    CodecFixTab.CONNECTION -> ConnectionTab(
-                        state = state,
-                        onAdbEnabledChange = onAdbEnabledChange,
-                        onHostChange = onHostChange,
-                        onAdbModeChange = onAdbModeChange,
-                        onPortChange = onPortChange,
-                        onConnect = onConnect,
-                        onDisconnect = onDisconnect
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .height(18.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                        )
+                )
+                Text(
+                    text = stringResource(tab.titleRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopStatusBar(
+    state: CodecFixScreenState,
+    horizontalPadding: androidx.compose.ui.unit.Dp,
+    onOpenSettings: () -> Unit
+) {
+    val (chipLabel, indicatorColor) = when (state.connectionState) {
+        AdbConnectionState.Connected ->
+            stringResource(R.string.adb_connected) to MaterialTheme.colorScheme.primary
+        AdbConnectionState.Connecting ->
+            stringResource(R.string.adb_connecting) to MaterialTheme.colorScheme.onSurfaceVariant
+        AdbConnectionState.Disconnected ->
+            stringResource(R.string.adb_disconnected) to MaterialTheme.colorScheme.outline
+        is AdbConnectionState.Error ->
+            stringResource(R.string.adb_error_short) to MaterialTheme.colorScheme.error
+    }
+
+    val errorStatus = (state.connectionState as? AdbConnectionState.Error)?.let { error ->
+        stringResource(R.string.adb_error, error.message)
+    }
+    val status = CodecFixScreenRules.headerStatus(state.status) ?: errorStatus
+    // Collapse again whenever a new status arrives so the pinned header stays compact.
+    var expanded by rememberSaveable(status) { mutableStateOf(false) }
+    var overflowing by remember(status) { mutableStateOf(false) }
+    val busyDescription = stringResource(R.string.status_busy)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Surface(
+                shape = RoundedCornerShape(CONTROL_CORNER),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                onClick = onOpenSettings
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(indicatorColor)
                     )
-                    CodecFixTab.AUTOSTART -> AutostartTab(
-                        state = state,
-                        onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
-                        onAutoApplyDelayChange = onAutoApplyDelayChange,
-                        onAutoAotCompileChange = onAutoAotCompileChange,
-                        onAutoDisableHotspotChange = onAutoDisableHotspotChange,
-                        onAutoBtFallbackChange = onAutoBtFallbackChange,
-                        onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                        onErrorNotificationsChange = onErrorNotificationsChange
+                    Text(
+                        text = chipLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    CodecFixTab.DIAGNOSTICS -> DiagnosticsTab(
-                        state = state,
-                        onPreflight = onPreflight,
-                        onDiagnostics = onDiagnostics,
-                        onExportAnalysis = onExportAnalysis,
-                        onSkipCompatibilityCheckChange = onSkipCompatibilityCheckChange,
-                        onLoadCodecs = onLoadCodecs,
-                        onHideCodecs = onHideCodecs,
-                        onCodecHardwareChange = onCodecHardwareChange,
-                        onCodecSoftwareChange = onCodecSoftwareChange,
-                        onCodecAudioChange = onCodecAudioChange,
-                        onCodecVideoChange = onCodecVideoChange
+                    if (state.isBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .semantics { contentDescription = busyDescription },
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+            }
+        }
+
+        status?.let { text ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(CONTROL_CORNER))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (expanded) {
+                    Text(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(max = 220.dp)
+                            .verticalScroll(rememberScrollState())
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        text = text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        text = text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { overflowing = it.hasVisualOverflow }
+                    )
+                }
+                if (expanded || overflowing) {
+                    Text(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { expanded = !expanded }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        text = stringResource(
+                            if (expanded) R.string.status_show_less else R.string.status_show_more
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -383,19 +614,20 @@ private fun ProfileTab(
                 R.string.current_variant,
                 state.currentVariant?.title ?: stringResource(R.string.variant_unknown)
             ),
-            fontWeight = FontWeight.Medium
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         HevcCodecFixVariant.USER_VISIBLE.forEachIndexed { index, variant ->
             if (index > 0 && variant.experimental &&
                 !HevcCodecFixVariant.USER_VISIBLE[index - 1].experimental
             ) {
-                HorizontalDivider()
+                SectionDivider()
                 Text(
                     text = stringResource(R.string.experimental_profiles_separator),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             VariantButton(
@@ -415,25 +647,17 @@ private fun ProfileTab(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Button(
+            PrimaryActionButton(
                 modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_apply),
                 enabled = state.adbEnabled && !state.isBusy,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                shape = RoundedCornerShape(8.dp),
                 onClick = onApply
-            ) {
-                Text(stringResource(R.string.action_apply), fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
+            )
+            SecondaryActionButton(
+                text = stringResource(R.string.action_check),
                 enabled = state.adbEnabled && !state.isBusy,
-                shape = RoundedCornerShape(8.dp),
                 onClick = onRefresh
-            ) {
-                Text(stringResource(R.string.action_check))
-            }
+            )
         }
     }
 }
@@ -452,51 +676,43 @@ private fun AotTab(
     val statuses = state.aotStatuses?.associateBy { it.pkg.packageName }.orEmpty()
     val actionsEnabled = state.adbEnabled && !state.isBusy
 
-    Section(title = stringResource(R.string.section_aot)) {
-        Text(
-            text = stringResource(R.string.aot_description),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
+    Section(
+        title = stringResource(R.string.section_aot),
+        subtitle = stringResource(R.string.aot_description)
+    ) {
         CodecFixScreenRules.profileConnectionHint(state.adbEnabled, state.connectionState)
             ?.let { hint ->
                 ConnectionHintRow(hint = hint, onOpenConnection = onOpenConnection)
             }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Button(
-                modifier = Modifier.weight(1f),
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryActionButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.action_aot_compile_outdated),
                 enabled = actionsEnabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                shape = RoundedCornerShape(8.dp),
                 onClick = onCompileOutdated
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(stringResource(R.string.action_aot_compile_outdated), fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
-                enabled = actionsEnabled,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onRefresh
-            ) {
-                Text(stringResource(R.string.action_check))
-            }
-            OutlinedButton(
-                enabled = !state.isBusy,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onPickApps
-            ) {
-                Text(stringResource(R.string.action_aot_pick_apps))
+                SecondaryActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.action_check),
+                    enabled = actionsEnabled,
+                    onClick = onRefresh
+                )
+                SecondaryActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.action_aot_pick_apps),
+                    enabled = !state.isBusy,
+                    onClick = onPickApps
+                )
             }
         }
 
         state.aotPackages.forEach { pkg ->
-            HorizontalDivider()
+            SectionDivider()
             AotPackageRow(
                 pkg = pkg,
                 status = statuses[pkg.packageName],
@@ -537,27 +753,41 @@ private fun AotPackageRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(pkg.title, fontWeight = FontWeight.Medium)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = pkg.title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = if (AotCatalog.isCatalogPackage(pkg.packageName)) {
                     pkg.packageName
                 } else {
                     stringResource(R.string.aot_custom_label) + " · " + pkg.packageName
                 },
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Text(text = stateText, color = stateColor, fontSize = 13.sp)
+            Text(
+                text = stateText,
+                style = MaterialTheme.typography.bodySmall,
+                color = stateColor
+            )
         }
-        OutlinedButton(
+        SecondaryActionButton(
+            text = stringResource(R.string.action_aot_compile),
             enabled = enabled && status?.state != AotCompileState.NOT_INSTALLED &&
                 status?.state != AotCompileState.DEBUGGABLE,
-            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             onClick = onCompile
-        ) {
-            Text(stringResource(R.string.action_aot_compile))
-        }
+        )
     }
 }
 
@@ -583,46 +813,60 @@ private fun AotPickerDialog(picker: AotPickerState, events: AotPickerEvents) {
                     value = picker.query,
                     onValueChange = events.onQueryChange,
                     singleLine = true,
+                    shape = RoundedCornerShape(CONTROL_CORNER),
                     label = { Text(stringResource(R.string.aot_picker_search)) }
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(CONTROL_CORNER))
                         .toggleable(
                             value = picker.showSystem,
                             role = Role.Checkbox,
                             onValueChange = events.onShowSystemChange
-                        ),
+                        )
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(checked = picker.showSystem, onCheckedChange = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.aot_picker_show_system)
+                        text = stringResource(R.string.aot_picker_show_system),
+                        style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
                         text = stringResource(R.string.aot_picker_selected, picker.selected.size),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                HorizontalDivider()
+                SectionDivider()
                 when {
                     entries == null -> Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                        Text(stringResource(R.string.aot_picker_loading))
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.aot_picker_loading),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                     entries.isEmpty() -> Text(
                         modifier = Modifier.padding(vertical = 16.dp),
                         text = stringResource(R.string.aot_picker_empty),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    else -> LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                    else -> LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp)
+                    ) {
                         items(entries, key = InstalledApp::packageName) { app ->
                             AotPickerRow(
                                 app = app,
@@ -645,7 +889,7 @@ private fun AotPickerDialog(picker: AotPickerState, events: AotPickerEvents) {
             }
         },
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(CARD_CORNER)
     )
 }
 
@@ -654,6 +898,7 @@ private fun AotPickerRow(app: InstalledApp, checked: Boolean, onToggle: () -> Un
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(CONTROL_CORNER))
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -661,11 +906,17 @@ private fun AotPickerRow(app: InstalledApp, checked: Boolean, onToggle: () -> Un
         Checkbox(checked = checked, onCheckedChange = null)
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(app.label, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = app.packageName,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -684,12 +935,10 @@ private fun BluetoothTab(
     LaunchedEffect(Unit) { onOpened() }
     val actionsEnabled = state.adbEnabled && !state.isBusy
 
-    Section(title = stringResource(R.string.section_bt_fallback)) {
-        Text(
-            text = stringResource(R.string.bt_fallback_description),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
+    Section(
+        title = stringResource(R.string.section_bt_fallback),
+        subtitle = stringResource(R.string.bt_fallback_description)
+    ) {
         CodecFixScreenRules.profileConnectionHint(state.adbEnabled, state.connectionState)
             ?.let { hint ->
                 ConnectionHintRow(hint = hint, onOpenConnection = onOpenConnection)
@@ -699,25 +948,17 @@ private fun BluetoothTab(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Button(
+            PrimaryActionButton(
                 modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_bt_fallback_run),
                 enabled = actionsEnabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                shape = RoundedCornerShape(8.dp),
                 onClick = onRunManual
-            ) {
-                Text(stringResource(R.string.action_bt_fallback_run), fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
+            )
+            SecondaryActionButton(
+                text = stringResource(R.string.action_check),
                 enabled = actionsEnabled,
-                shape = RoundedCornerShape(8.dp),
                 onClick = onRefresh
-            ) {
-                Text(stringResource(R.string.action_check))
-            }
+            )
         }
     }
 
@@ -741,21 +982,23 @@ private fun BluetoothTab(
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
         BtDiagnosticRow(
-            label = stringResource(R.string.bt_diag_carplay_disconnect_label),
+            label = stringResource(R.string.bt_diag_carplay_disconnect_title),
+            technicalKey = stringResource(R.string.bt_diag_carplay_disconnect_label),
             value = disconnectText,
             valueColor = disconnectColor
         )
-        HorizontalDivider()
+        SectionDivider()
 
         BtDiagnosticRow(
-            label = stringResource(R.string.bt_diag_device_address_label),
+            label = stringResource(R.string.bt_diag_device_address_title),
+            technicalKey = stringResource(R.string.bt_diag_device_address_label),
             value = when {
                 bt == null || !bt.commandSuccess -> unchecked
                 bt.deviceAddressList.isNullOrBlank() -> empty
                 else -> bt.deviceAddressList
             }
         )
-        HorizontalDivider()
+        SectionDivider()
 
         val carplayPropText = when {
             bt == null || !bt.commandSuccess -> unchecked
@@ -765,7 +1008,8 @@ private fun BluetoothTab(
             else -> bt.carplayStatusProp
         }
         BtDiagnosticRow(
-            label = stringResource(R.string.bt_diag_carplay_status_label),
+            label = stringResource(R.string.bt_diag_carplay_status_title),
+            technicalKey = stringResource(R.string.bt_diag_carplay_status_label),
             value = carplayPropText,
             valueColor = if (bt?.isCarplayActive == true) {
                 MaterialTheme.colorScheme.primary
@@ -773,7 +1017,7 @@ private fun BluetoothTab(
                 MaterialTheme.colorScheme.onSurface
             }
         )
-        HorizontalDivider()
+        SectionDivider()
 
         val btStateText = if (bt == null || !bt.commandSuccess) {
             unchecked
@@ -811,7 +1055,7 @@ private fun BluetoothTab(
             label = stringResource(R.string.bt_diag_bt_state_label),
             value = btStateText
         )
-        HorizontalDivider()
+        SectionDivider()
 
         val lastRun = state.btLastRun
         val lastRunText = if (lastRun == null) {
@@ -868,19 +1112,27 @@ private fun BluetoothTab(
 private fun BtDiagnosticRow(
     label: String,
     value: String,
+    technicalKey: String? = null,
     valueColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
             text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
         )
+        if (technicalKey != null) {
+            Text(
+                text = technicalKey,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
         Text(
             text = value,
-            color = valueColor,
-            fontSize = 14.sp
+            style = MaterialTheme.typography.bodySmall,
+            color = valueColor
         )
     }
 }
@@ -893,25 +1145,144 @@ private fun ConnectionHintRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(CONTROL_CORNER))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(start = 14.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             modifier = Modifier.weight(1f),
             text = stringResource(hint.messageRes),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         TextButton(onClick = onOpenConnection) {
-            Text(stringResource(R.string.action_open_connection))
+            Text(
+                text = stringResource(R.string.action_open_connection),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
 
 @Composable
-private fun ConnectionTab(
+private fun SettingsTab(
     state: CodecFixScreenState,
+    isWide: Boolean,
+    onAdbEnabledChange: (Boolean) -> Unit,
+    onHostChange: (String) -> Unit,
+    onAdbModeChange: (AdbEndpointMode) -> Unit,
+    onPortChange: (String) -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onAutoApplyCodecFixChange: (Boolean) -> Unit,
+    onAutoApplyDelayChange: (String) -> Unit,
+    onAutoAotCompileChange: (Boolean) -> Unit,
+    onAutoDisableHotspotChange: (Boolean) -> Unit,
+    onAutoBtFallbackChange: (Boolean) -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
+    onErrorNotificationsChange: (Boolean) -> Unit,
+    onPreflight: () -> Unit,
+    onDiagnostics: () -> Unit,
+    onExportAnalysis: () -> Unit,
+    onSkipCompatibilityCheckChange: (Boolean) -> Unit,
+    onLoadCodecs: () -> Unit,
+    onHideCodecs: () -> Unit,
+    onCodecHardwareChange: (Boolean) -> Unit,
+    onCodecSoftwareChange: (Boolean) -> Unit,
+    onCodecAudioChange: (Boolean) -> Unit,
+    onCodecVideoChange: (Boolean) -> Unit
+) {
+    ConnectionSection(
+        state = state,
+        isWide = isWide,
+        onAdbEnabledChange = onAdbEnabledChange,
+        onHostChange = onHostChange,
+        onAdbModeChange = onAdbModeChange,
+        onPortChange = onPortChange,
+        onConnect = onConnect,
+        onDisconnect = onDisconnect
+    )
+
+    AutostartSection(
+        state = state,
+        onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
+        onAutoApplyDelayChange = onAutoApplyDelayChange,
+        onAutoAotCompileChange = onAutoAotCompileChange,
+        onAutoDisableHotspotChange = onAutoDisableHotspotChange,
+        onAutoBtFallbackChange = onAutoBtFallbackChange,
+        onOpenAccessibilitySettings = onOpenAccessibilitySettings
+    )
+
+    Section(title = stringResource(R.string.section_notifications)) {
+        SwitchSettingRow(
+            title = stringResource(R.string.error_notifications),
+            description = stringResource(R.string.error_notifications_description),
+            checked = state.errorNotificationsEnabled,
+            enabled = !state.isBusy,
+            onCheckedChange = onErrorNotificationsChange
+        )
+    }
+
+    Section(
+        title = stringResource(R.string.section_device_checks),
+        subtitle = stringResource(R.string.device_checks_description)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SecondaryActionButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_run_preflight),
+                enabled = state.adbEnabled && !state.isBusy,
+                onClick = onPreflight
+            )
+            SecondaryActionButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_run_diagnostics),
+                enabled = state.adbEnabled && !state.isBusy,
+                onClick = onDiagnostics
+            )
+        }
+        SecondaryActionButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(R.string.action_export_analysis),
+            enabled = state.adbEnabled && !state.isBusy,
+            onClick = onExportAnalysis
+        )
+    }
+
+    CodecListSection(
+        state = state,
+        onLoadCodecs = onLoadCodecs,
+        onHideCodecs = onHideCodecs,
+        onCodecHardwareChange = onCodecHardwareChange,
+        onCodecSoftwareChange = onCodecSoftwareChange,
+        onCodecAudioChange = onCodecAudioChange,
+        onCodecVideoChange = onCodecVideoChange
+    )
+
+    Section(
+        title = stringResource(R.string.section_danger_zone),
+        titleColor = MaterialTheme.colorScheme.error,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f))
+    ) {
+        SwitchSettingRow(
+            title = stringResource(R.string.unsafe_mode),
+            description = stringResource(R.string.unsafe_mode_description),
+            checked = state.skipCompatibilityCheck,
+            enabled = !state.isBusy,
+            onCheckedChange = onSkipCompatibilityCheckChange
+        )
+    }
+}
+
+@Composable
+private fun ConnectionSection(
+    state: CodecFixScreenState,
+    isWide: Boolean,
     onAdbEnabledChange: (Boolean) -> Unit,
     onHostChange: (String) -> Unit,
     onAdbModeChange: (AdbEndpointMode) -> Unit,
@@ -934,64 +1305,79 @@ private fun ConnectionTab(
             onSelected = onAdbModeChange
         )
 
-        OutlinedTextField(
-            modifier = Modifier.fillMaxWidth(),
-            value = state.adbHostText,
-            onValueChange = onHostChange,
-            enabled = !state.isBusy,
-            label = { Text(stringResource(R.string.adb_host)) },
-            supportingText = { Text(stringResource(R.string.adb_host_hint)) },
-            singleLine = true,
-            shape = RoundedCornerShape(8.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-        )
-
-        OutlinedTextField(
-            modifier = Modifier.fillMaxWidth(),
-            value = state.adbPortText,
-            onValueChange = onPortChange,
-            enabled = !state.isBusy,
-            label = { Text(stringResource(R.string.adb_port)) },
-            supportingText = if (state.adbMode == AdbEndpointMode.TELNET) {
-                { Text(stringResource(R.string.adb_port_telnet)) }
-            } else {
-                null
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(8.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                enabled = state.adbEnabled && !state.isBusy,
-                colors = atlasButtonColors(),
-                shape = RoundedCornerShape(8.dp),
-                onClick = onConnect
-            ) {
-                Text(stringResource(R.string.action_connect))
-            }
-            OutlinedButton(
+        val hostField: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedTextField(
+                modifier = modifier,
+                value = state.adbHostText,
+                onValueChange = onHostChange,
                 enabled = !state.isBusy,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onDisconnect
+                label = { Text(stringResource(R.string.adb_host)) },
+                supportingText = { Text(stringResource(R.string.adb_host_hint)) },
+                singleLine = true,
+                shape = RoundedCornerShape(CONTROL_CORNER),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+            )
+        }
+        val portField: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedTextField(
+                modifier = modifier,
+                value = state.adbPortText,
+                onValueChange = onPortChange,
+                enabled = !state.isBusy,
+                label = { Text(stringResource(R.string.adb_port)) },
+                supportingText = if (state.adbMode == AdbEndpointMode.TELNET) {
+                    { Text(stringResource(R.string.adb_port_telnet)) }
+                } else {
+                    null
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(CONTROL_CORNER),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+        }
+
+        if (isWide) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                Text(stringResource(R.string.action_disconnect))
+                hostField(Modifier.weight(2f))
+                portField(Modifier.weight(1f))
             }
+        } else {
+            hostField(Modifier.fillMaxWidth())
+            portField(Modifier.fillMaxWidth())
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            PrimaryActionButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_connect),
+                enabled = state.adbEnabled && !state.isBusy,
+                onClick = onConnect
+            )
+            SecondaryActionButton(
+                text = stringResource(R.string.action_disconnect),
+                enabled = !state.isBusy,
+                onClick = onDisconnect
+            )
         }
     }
 }
 
 @Composable
-private fun AutostartTab(
+private fun AutostartSection(
     state: CodecFixScreenState,
     onAutoApplyCodecFixChange: (Boolean) -> Unit,
     onAutoApplyDelayChange: (String) -> Unit,
     onAutoAotCompileChange: (Boolean) -> Unit,
     onAutoDisableHotspotChange: (Boolean) -> Unit,
     onAutoBtFallbackChange: (Boolean) -> Unit,
-    onOpenAccessibilitySettings: () -> Unit,
-    onErrorNotificationsChange: (Boolean) -> Unit
+    onOpenAccessibilitySettings: () -> Unit
 ) {
     Section(title = stringResource(R.string.section_auto_apply)) {
         SwitchSettingRow(
@@ -1004,6 +1390,34 @@ private fun AutostartTab(
             enabled = (state.adbEnabled || state.autoApplyCodecFix) && !state.isBusy,
             onCheckedChange = onAutoApplyCodecFixChange
         )
+        SectionDivider()
+
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_aot),
+            description = stringResource(R.string.auto_aot_description),
+            checked = state.autoAotCompile,
+            enabled = (state.adbEnabled || state.autoAotCompile) && !state.isBusy,
+            onCheckedChange = onAutoAotCompileChange
+        )
+        SectionDivider()
+
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_disable_hotspot),
+            description = stringResource(R.string.auto_disable_hotspot_description),
+            checked = state.autoDisableHotspot,
+            enabled = (state.adbEnabled || state.autoDisableHotspot) && !state.isBusy,
+            onCheckedChange = onAutoDisableHotspotChange
+        )
+        SectionDivider()
+
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_bt_fallback),
+            description = stringResource(R.string.auto_bt_fallback_description),
+            checked = state.autoBtFallback,
+            enabled = (state.adbEnabled || state.autoBtFallback) && !state.isBusy,
+            onCheckedChange = onAutoBtFallbackChange
+        )
+        SectionDivider()
 
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
@@ -1024,125 +1438,20 @@ private fun AutostartTab(
                 )
             },
             singleLine = true,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(CONTROL_CORNER),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-        )
-
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_aot),
-            description = stringResource(R.string.auto_aot_description),
-            checked = state.autoAotCompile,
-            enabled = (state.adbEnabled || state.autoAotCompile) && !state.isBusy,
-            onCheckedChange = onAutoAotCompileChange
-        )
-
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_disable_hotspot),
-            description = stringResource(R.string.auto_disable_hotspot_description),
-            checked = state.autoDisableHotspot,
-            enabled = (state.adbEnabled || state.autoDisableHotspot) && !state.isBusy,
-            onCheckedChange = onAutoDisableHotspotChange
-        )
-
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_bt_fallback),
-            description = stringResource(R.string.auto_bt_fallback_description),
-            checked = state.autoBtFallback,
-            enabled = (state.adbEnabled || state.autoBtFallback) && !state.isBusy,
-            onCheckedChange = onAutoBtFallbackChange
         )
 
         Text(
             text = stringResource(R.string.auto_apply_accessibility_hint),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        OutlinedButton(
+        SecondaryActionButton(
             modifier = Modifier.fillMaxWidth(),
+            text = stringResource(R.string.open_accessibility_settings),
             enabled = !state.isBusy,
-            shape = RoundedCornerShape(8.dp),
             onClick = onOpenAccessibilitySettings
-        ) {
-            Text(stringResource(R.string.open_accessibility_settings))
-        }
-    }
-
-    Section(title = stringResource(R.string.section_notifications)) {
-        SwitchSettingRow(
-            title = stringResource(R.string.error_notifications),
-            description = stringResource(R.string.error_notifications_description),
-            checked = state.errorNotificationsEnabled,
-            enabled = !state.isBusy,
-            onCheckedChange = onErrorNotificationsChange
-        )
-    }
-}
-
-@Composable
-private fun DiagnosticsTab(
-    state: CodecFixScreenState,
-    onPreflight: () -> Unit,
-    onDiagnostics: () -> Unit,
-    onExportAnalysis: () -> Unit,
-    onSkipCompatibilityCheckChange: (Boolean) -> Unit,
-    onLoadCodecs: () -> Unit,
-    onHideCodecs: () -> Unit,
-    onCodecHardwareChange: (Boolean) -> Unit,
-    onCodecSoftwareChange: (Boolean) -> Unit,
-    onCodecAudioChange: (Boolean) -> Unit,
-    onCodecVideoChange: (Boolean) -> Unit
-) {
-    Section(title = stringResource(R.string.section_device_checks)) {
-        Text(
-            text = stringResource(R.string.device_checks_description),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.adbEnabled && !state.isBusy,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onPreflight
-        ) {
-            Text(stringResource(R.string.action_run_preflight))
-        }
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.adbEnabled && !state.isBusy,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onDiagnostics
-        ) {
-            Text(stringResource(R.string.action_run_diagnostics))
-        }
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.adbEnabled && !state.isBusy,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onExportAnalysis
-        ) {
-            Text(stringResource(R.string.action_export_analysis))
-        }
-    }
-
-    CodecListSection(
-        state = state,
-        onLoadCodecs = onLoadCodecs,
-        onHideCodecs = onHideCodecs,
-        onCodecHardwareChange = onCodecHardwareChange,
-        onCodecSoftwareChange = onCodecSoftwareChange,
-        onCodecAudioChange = onCodecAudioChange,
-        onCodecVideoChange = onCodecVideoChange
-    )
-
-    Section(
-        title = stringResource(R.string.section_danger_zone),
-        titleColor = MaterialTheme.colorScheme.error,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
-    ) {
-        SwitchSettingRow(
-            title = stringResource(R.string.unsafe_mode),
-            description = stringResource(R.string.unsafe_mode_description),
-            checked = state.skipCompatibilityCheck,
-            enabled = !state.isBusy,
-            onCheckedChange = onSkipCompatibilityCheckChange
         )
     }
 }
@@ -1156,21 +1465,39 @@ private fun SwitchSettingRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(CONTROL_CORNER))
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Text(
                 text = description,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        RectSwitch(
+        Switch(
             checked = checked,
             enabled = enabled,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = null
         )
     }
 }
@@ -1216,122 +1543,40 @@ private fun AdbModeButton(
         AdbEndpointMode.CUSTOM -> stringResource(R.string.adb_mode_custom)
         AdbEndpointMode.TELNET -> stringResource(R.string.adb_mode_telnet)
     }
+    val padding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
     if (selected) {
         Button(
             modifier = modifier,
             enabled = enabled,
-            colors = atlasButtonColors(),
-            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            shape = RoundedCornerShape(CONTROL_CORNER),
+            contentPadding = padding,
             onClick = { onClick(mode) }
         ) {
-            Text(title)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     } else {
         OutlinedButton(
             modifier = modifier,
             enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(CONTROL_CORNER),
+            contentPadding = padding,
             onClick = { onClick(mode) }
         ) {
-            Text(title)
-        }
-    }
-}
-
-@Composable
-private fun StatusHeader(state: CodecFixScreenState) {
-    val (label, color) = when (val connection = state.connectionState) {
-        AdbConnectionState.Connected -> stringResource(R.string.adb_connected) to MaterialTheme.colorScheme.primary
-        AdbConnectionState.Connecting -> stringResource(R.string.adb_connecting) to MaterialTheme.colorScheme.onSurfaceVariant
-        AdbConnectionState.Disconnected -> stringResource(R.string.adb_disconnected) to MaterialTheme.colorScheme.outline
-        is AdbConnectionState.Error -> stringResource(R.string.adb_error, connection.message) to MaterialTheme.colorScheme.error
-    }
-
-    val status = CodecFixScreenRules.headerStatus(state.status)
-    // Collapse again whenever a new status arrives so the pinned header stays compact.
-    var expanded by rememberSaveable(status) { mutableStateOf(false) }
-    var overflowing by remember(status) { mutableStateOf(false) }
-    val busyDescription = stringResource(R.string.status_busy)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            modifier = Modifier.heightIn(min = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Spacer(
-                modifier = Modifier
-                    .width(18.dp)
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(color)
-            )
             Text(
-                modifier = Modifier.weight(1f),
-                text = label,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (state.isBusy) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .semantics { contentDescription = busyDescription },
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp
-                )
-            }
-        }
-
-        status?.let { text ->
-            // Indent to align with the connection label next to the indicator.
-            Row(
-                modifier = Modifier.padding(start = 28.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                if (expanded) {
-                    Text(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(max = 220.dp)
-                            .verticalScroll(rememberScrollState())
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        text = text,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Text(
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        text = text,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { overflowing = it.hasVisualOverflow }
-                    )
-                }
-                if (expanded || overflowing) {
-                    TextButton(
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        onClick = { expanded = !expanded }
-                    ) {
-                        Text(
-                            stringResource(
-                                if (expanded) R.string.status_show_less else R.string.status_show_more
-                            )
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -1359,33 +1604,42 @@ private fun CodecListSection(
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
 
     Section(title = stringResource(R.string.section_codecs)) {
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isCodecListLoading,
-            colors = atlasButtonColors(),
-            shape = RoundedCornerShape(8.dp),
-            onClick = onLoadCodecs
-        ) {
-            Text(
-                stringResource(
-                    if (state.isCodecListLoading) R.string.collecting_short else R.string.show_codecs
+        if (state.isCodecListVisible) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SecondaryActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(
+                        if (state.isCodecListLoading) R.string.collecting_short else R.string.show_codecs
+                    ),
+                    enabled = !state.isCodecListLoading,
+                    onClick = onLoadCodecs
                 )
+                SecondaryActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.hide_codecs),
+                    enabled = !state.isCodecListLoading,
+                    onClick = onHideCodecs
+                )
+            }
+        } else {
+            SecondaryActionButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(
+                    if (state.isCodecListLoading) R.string.collecting_short else R.string.show_codecs
+                ),
+                enabled = !state.isCodecListLoading,
+                onClick = onLoadCodecs
             )
         }
 
         if (state.isCodecListVisible) {
-            OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.isCodecListLoading,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onHideCodecs
-            ) {
-                Text(stringResource(R.string.hide_codecs))
-            }
-
             state.codecListStatus?.takeIf { it.isNotBlank() }?.let { status ->
                 Text(
                     text = stringResource(R.string.codecs_shown, status, filteredCodecs.size),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1397,7 +1651,7 @@ private fun CodecListSection(
                 Text(
                     modifier = Modifier.weight(1f),
                     text = stringResource(R.string.codec_filters),
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.titleSmall
                 )
                 TextButton(onClick = { filtersExpanded = !filtersExpanded }) {
                     Text(
@@ -1409,31 +1663,46 @@ private fun CodecListSection(
             }
 
             if (filtersExpanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterSwitchRow(
-                        title = stringResource(R.string.filter_hardware),
-                        checked = state.showHardwareCodecs,
-                        onCheckedChange = onCodecHardwareChange
-                    )
-                    FilterSwitchRow(
-                        title = stringResource(R.string.filter_software),
-                        checked = state.showSoftwareCodecs,
-                        onCheckedChange = onCodecSoftwareChange
-                    )
-                    FilterSwitchRow(
-                        title = stringResource(R.string.filter_video),
-                        checked = state.showVideoCodecs,
-                        onCheckedChange = onCodecVideoChange
-                    )
-                    FilterSwitchRow(
-                        title = stringResource(R.string.filter_audio),
-                        checked = state.showAudioCodecs,
-                        onCheckedChange = onCodecAudioChange
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FilterSwitchRow(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.filter_hardware),
+                            checked = state.showHardwareCodecs,
+                            onCheckedChange = onCodecHardwareChange
+                        )
+                        FilterSwitchRow(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.filter_software),
+                            checked = state.showSoftwareCodecs,
+                            onCheckedChange = onCodecSoftwareChange
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FilterSwitchRow(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.filter_video),
+                            checked = state.showVideoCodecs,
+                            onCheckedChange = onCodecVideoChange
+                        )
+                        FilterSwitchRow(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.filter_audio),
+                            checked = state.showAudioCodecs,
+                            onCheckedChange = onCodecAudioChange
+                        )
+                    }
                 }
             }
 
             filteredCodecs.forEach { codec ->
+                SectionDivider()
                 CodecRow(codec)
             }
         }
@@ -1442,20 +1711,34 @@ private fun CodecListSection(
 
 @Composable
 private fun FilterSwitchRow(
+    modifier: Modifier = Modifier,
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .clip(RoundedCornerShape(CONTROL_CORNER))
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontWeight = FontWeight.Medium)
-        RectSwitch(
+        Text(
+            modifier = Modifier.weight(1f),
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Switch(
             checked = checked,
-            enabled = true,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = null
         )
     }
 }
@@ -1463,79 +1746,118 @@ private fun FilterSwitchRow(
 @Composable
 private fun CodecRow(codec: AvailableCodec) {
     val role = stringResource(if (codec.isEncoder) R.string.codec_encoder else R.string.codec_decoder)
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = codec.name,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium
-            )
-            Text(
-                text = "${stringResource(codec.primaryKind.titleRes)} / " +
-                    "${stringResource(codec.acceleration.titleRes)} / $role",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp
-            )
-            Text(
-                text = codec.supportedTypes.joinToString(", "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = codec.name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "${stringResource(codec.primaryKind.titleRes)} · " +
+                "${stringResource(codec.acceleration.titleRes)} · $role",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = codec.supportedTypes.joinToString(", "),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline
+        )
     }
 }
 
 @Composable
-fun RectSwitch(
-    checked: Boolean,
+private fun PrimaryActionButton(
+    text: String,
     enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding
 ) {
-    Switch(
-        checked = checked,
+    Button(
+        modifier = modifier,
         enabled = enabled,
-        onCheckedChange = onCheckedChange
-    )
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ),
+        shape = RoundedCornerShape(CONTROL_CORNER),
+        contentPadding = contentPadding,
+        onClick = onClick
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable
-private fun atlasButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor = MaterialTheme.colorScheme.onSurface
-)
+private fun SecondaryActionButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding
+) {
+    OutlinedButton(
+        modifier = modifier,
+        enabled = enabled,
+        shape = RoundedCornerShape(CONTROL_CORNER),
+        contentPadding = contentPadding,
+        onClick = onClick
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SectionDivider() {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
 
 @Composable
 fun Section(
     title: String,
+    subtitle: String? = null,
     titleColor: Color = Color.Unspecified,
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(CARD_CORNER),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = border
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                modifier = Modifier.semantics { heading() },
-                text = title,
-                color = titleColor,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    modifier = Modifier.semantics { heading() },
+                    text = title,
+                    color = titleColor,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             content()
         }
     }
@@ -1561,18 +1883,30 @@ fun VariantButton(
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         colors = colors,
-        shape = RoundedCornerShape(8.dp),
+        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(CONTROL_CORNER),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         onClick = onClick
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-            horizontalAlignment = Alignment.Start
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(variant.title, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(2.dp))
-            Text(stringResource(variant.descriptionRes), fontSize = 12.sp)
+            Text(
+                text = variant.title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(variant.descriptionRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
         }
     }
 }
