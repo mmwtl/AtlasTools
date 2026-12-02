@@ -45,7 +45,10 @@
     <string name="section_profile">Профиль кодеков</string>
     <string name="current_variant">Текущий вариант: %1$s</string>
     <string name="variant_unknown">не определён</string>
-    <string name="section_auto_apply">Автоприменение</string>
+    <string name="section_auto_apply">После загрузки</string>
+    <string name="autostart_active_summary">Активно: %1$s</string>
+    <string name="autostart_active_none">Автодействия не включены</string>
+    <string name="autostart_item_hotspot">Точка доступа</string>
     <string name="auto_codecfix">Codecfix после загрузки</string>
     <string name="selected_auto_variant">Будет использован выбранный вариант: %1$s</string>
     <string name="auto_apply_delay">Задержка после загрузки, секунд</string>

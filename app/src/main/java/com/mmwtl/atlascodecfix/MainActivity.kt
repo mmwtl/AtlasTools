@@ -354,6 +354,7 @@ private fun CodecFixScreen(
                                     onVariantSelected = onVariantSelected,
                                     onApply = onApply,
                                     onRefresh = onRefresh,
+                                    onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
                                     onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
                                 )
                                 CodecFixTab.AOT -> AotTab(
@@ -363,6 +364,7 @@ private fun CodecFixScreen(
                                     onCompileOutdated = onAotCompileOutdated,
                                     onCompilePackage = onAotCompilePackage,
                                     onPickApps = aotPickerEvents.onOpen,
+                                    onAutoAotCompileChange = onAutoAotCompileChange,
                                     onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
                                 )
                                 CodecFixTab.BLUETOOTH -> BluetoothTab(
@@ -370,6 +372,7 @@ private fun CodecFixScreen(
                                     onOpened = onBtTabOpened,
                                     onRefresh = onBtRefresh,
                                     onRunManual = onBtRunManual,
+                                    onAutoBtFallbackChange = onAutoBtFallbackChange,
                                     onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
                                 )
                                 CodecFixTab.SETTINGS -> SettingsTab(
@@ -381,11 +384,8 @@ private fun CodecFixScreen(
                                     onPortChange = onPortChange,
                                     onConnect = onConnect,
                                     onDisconnect = onDisconnect,
-                                    onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
                                     onAutoApplyDelayChange = onAutoApplyDelayChange,
-                                    onAutoAotCompileChange = onAutoAotCompileChange,
                                     onAutoDisableHotspotChange = onAutoDisableHotspotChange,
-                                    onAutoBtFallbackChange = onAutoBtFallbackChange,
                                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                                     onErrorNotificationsChange = onErrorNotificationsChange,
                                     onPreflight = onPreflight,
@@ -606,6 +606,7 @@ private fun ProfileTab(
     onVariantSelected: (HevcCodecFixVariant) -> Unit,
     onApply: () -> Unit,
     onRefresh: () -> Unit,
+    onAutoApplyCodecFixChange: (Boolean) -> Unit,
     onOpenConnection: () -> Unit
 ) {
     Section(title = stringResource(R.string.section_profile)) {
@@ -659,6 +660,18 @@ private fun ProfileTab(
                 onClick = onRefresh
             )
         }
+
+        SectionDivider()
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_codecfix),
+            description = stringResource(
+                R.string.selected_auto_variant,
+                state.effectiveAutoApplyVariant.title
+            ),
+            checked = state.autoApplyCodecFix,
+            enabled = (state.adbEnabled || state.autoApplyCodecFix) && !state.isBusy,
+            onCheckedChange = onAutoApplyCodecFixChange
+        )
     }
 }
 
@@ -670,6 +683,7 @@ private fun AotTab(
     onCompileOutdated: () -> Unit,
     onCompilePackage: (AotPackage) -> Unit,
     onPickApps: () -> Unit,
+    onAutoAotCompileChange: (Boolean) -> Unit,
     onOpenConnection: () -> Unit
 ) {
     LaunchedEffect(Unit) { onOpened() }
@@ -710,6 +724,15 @@ private fun AotTab(
                 )
             }
         }
+
+        SectionDivider()
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_aot),
+            description = stringResource(R.string.auto_aot_description),
+            checked = state.autoAotCompile,
+            enabled = (state.adbEnabled || state.autoAotCompile) && !state.isBusy,
+            onCheckedChange = onAutoAotCompileChange
+        )
 
         state.aotPackages.forEach { pkg ->
             SectionDivider()
@@ -930,6 +953,7 @@ private fun BluetoothTab(
     onOpened: () -> Unit,
     onRefresh: () -> Unit,
     onRunManual: () -> Unit,
+    onAutoBtFallbackChange: (Boolean) -> Unit,
     onOpenConnection: () -> Unit
 ) {
     LaunchedEffect(Unit) { onOpened() }
@@ -960,6 +984,15 @@ private fun BluetoothTab(
                 onClick = onRefresh
             )
         }
+
+        SectionDivider()
+        SwitchSettingRow(
+            title = stringResource(R.string.auto_bt_fallback),
+            description = stringResource(R.string.auto_bt_fallback_description),
+            checked = state.autoBtFallback,
+            enabled = (state.adbEnabled || state.autoBtFallback) && !state.isBusy,
+            onCheckedChange = onAutoBtFallbackChange
+        )
     }
 
     Section(title = stringResource(R.string.section_bt_diagnostics)) {
@@ -1176,11 +1209,8 @@ private fun SettingsTab(
     onPortChange: (String) -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
-    onAutoApplyCodecFixChange: (Boolean) -> Unit,
     onAutoApplyDelayChange: (String) -> Unit,
-    onAutoAotCompileChange: (Boolean) -> Unit,
     onAutoDisableHotspotChange: (Boolean) -> Unit,
-    onAutoBtFallbackChange: (Boolean) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onErrorNotificationsChange: (Boolean) -> Unit,
     onPreflight: () -> Unit,
@@ -1207,11 +1237,8 @@ private fun SettingsTab(
 
     AutostartSection(
         state = state,
-        onAutoApplyCodecFixChange = onAutoApplyCodecFixChange,
         onAutoApplyDelayChange = onAutoApplyDelayChange,
-        onAutoAotCompileChange = onAutoAotCompileChange,
         onAutoDisableHotspotChange = onAutoDisableHotspotChange,
-        onAutoBtFallbackChange = onAutoBtFallbackChange,
         onOpenAccessibilitySettings = onOpenAccessibilitySettings
     )
 
@@ -1372,50 +1399,32 @@ private fun ConnectionSection(
 @Composable
 private fun AutostartSection(
     state: CodecFixScreenState,
-    onAutoApplyCodecFixChange: (Boolean) -> Unit,
     onAutoApplyDelayChange: (String) -> Unit,
-    onAutoAotCompileChange: (Boolean) -> Unit,
     onAutoDisableHotspotChange: (Boolean) -> Unit,
-    onAutoBtFallbackChange: (Boolean) -> Unit,
     onOpenAccessibilitySettings: () -> Unit
 ) {
-    Section(title = stringResource(R.string.section_auto_apply)) {
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_codecfix),
-            description = stringResource(
-                R.string.selected_auto_variant,
-                state.effectiveAutoApplyVariant.title
-            ),
-            checked = state.autoApplyCodecFix,
-            enabled = (state.adbEnabled || state.autoApplyCodecFix) && !state.isBusy,
-            onCheckedChange = onAutoApplyCodecFixChange
-        )
-        SectionDivider()
+    val activeItems = buildList {
+        if (state.autoApplyCodecFix) add(stringResource(R.string.tab_profile))
+        if (state.autoAotCompile) add(stringResource(R.string.tab_aot))
+        if (state.autoBtFallback) add(stringResource(R.string.tab_bluetooth))
+        if (state.autoDisableHotspot) add(stringResource(R.string.autostart_item_hotspot))
+    }
+    val summary = if (activeItems.isEmpty()) {
+        stringResource(R.string.autostart_active_none)
+    } else {
+        stringResource(R.string.autostart_active_summary, activeItems.joinToString(", "))
+    }
 
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_aot),
-            description = stringResource(R.string.auto_aot_description),
-            checked = state.autoAotCompile,
-            enabled = (state.adbEnabled || state.autoAotCompile) && !state.isBusy,
-            onCheckedChange = onAutoAotCompileChange
-        )
-        SectionDivider()
-
+    Section(
+        title = stringResource(R.string.section_auto_apply),
+        subtitle = summary
+    ) {
         SwitchSettingRow(
             title = stringResource(R.string.auto_disable_hotspot),
             description = stringResource(R.string.auto_disable_hotspot_description),
             checked = state.autoDisableHotspot,
             enabled = (state.adbEnabled || state.autoDisableHotspot) && !state.isBusy,
             onCheckedChange = onAutoDisableHotspotChange
-        )
-        SectionDivider()
-
-        SwitchSettingRow(
-            title = stringResource(R.string.auto_bt_fallback),
-            description = stringResource(R.string.auto_bt_fallback_description),
-            checked = state.autoBtFallback,
-            enabled = (state.adbEnabled || state.autoBtFallback) && !state.isBusy,
-            onCheckedChange = onAutoBtFallbackChange
         )
         SectionDivider()
 
