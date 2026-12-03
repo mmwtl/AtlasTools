@@ -7,6 +7,7 @@ enum class CodecFixTab(@param:StringRes val titleRes: Int) {
     PROFILE(R.string.tab_profile),
     AOT(R.string.tab_aot),
     BLUETOOTH(R.string.tab_bluetooth),
+    STATE(R.string.tab_state),
     SETTINGS(R.string.tab_settings)
 }
 

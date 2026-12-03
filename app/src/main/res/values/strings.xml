@@ -14,6 +14,7 @@
     <string name="tab_profile">Кодеки</string>
     <string name="tab_aot">AOT</string>
     <string name="tab_bluetooth">Bluetooth</string>
+    <string name="tab_state">Состояние</string>
     <string name="tab_settings">Настройки</string>
     <string name="status_show_more">Подробнее</string>
     <string name="status_show_less">Свернуть</string>
@@ -272,4 +273,10 @@
     <string name="stealth_snapshot_nothing_to_restore">Все доступные разрешения уже активны</string>
     <string name="stealth_snapshot_restored_with_skipped">Восстановлено; пропущены отключённые пакеты (%1$d)</string>
     <string name="stealth_snapshot_restore_failed">Не удалось восстановить разрешения</string>
+    <string name="stealth_snapshot_details_title">Состав снимка</string>
+    <string name="stealth_snapshot_home_label">Домашний экран</string>
+    <string name="stealth_snapshot_a11y_label">Спецвозможности</string>
+    <string name="stealth_snapshot_notif_label">Доступ к уведомлениям</string>
+    <string name="stealth_snapshot_item_missing">слетело</string>
+    <string name="stealth_snapshot_list_empty">нет</string>
 </resources>

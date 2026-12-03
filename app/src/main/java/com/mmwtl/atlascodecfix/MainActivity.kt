@@ -56,7 +56,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -295,8 +295,9 @@ private fun CodecFixScreen(
             )
 
             if (!isWide) {
-                PrimaryTabRow(
+                PrimaryScrollableTabRow(
                     selectedTabIndex = selectedTab.ordinal,
+                    edgePadding = 12.dp,
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.primary,
                     divider = { SectionDivider() }
@@ -379,6 +380,12 @@ private fun CodecFixScreen(
                                     onAutoBtFallbackChange = onAutoBtFallbackChange,
                                     onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
                                 )
+                                CodecFixTab.STATE -> SystemStateTab(
+                                    state = state,
+                                    onSave = onSaveSystemSnapshot,
+                                    onRestore = onRestoreSystemSnapshot,
+                                    onOpenConnection = { selectedTab = CodecFixTab.SETTINGS }
+                                )
                                 CodecFixTab.SETTINGS -> SettingsTab(
                                     state = state,
                                     isWide = isWide,
@@ -391,8 +398,6 @@ private fun CodecFixScreen(
                                     onAutoApplyDelayChange = onAutoApplyDelayChange,
                                     onAutoDisableHotspotChange = onAutoDisableHotspotChange,
                                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                                    onSaveSystemSnapshot = onSaveSystemSnapshot,
-                                    onRestoreSystemSnapshot = onRestoreSystemSnapshot,
                                     onErrorNotificationsChange = onErrorNotificationsChange,
                                     onPreflight = onPreflight,
                                     onDiagnostics = onDiagnostics,
@@ -1218,8 +1223,6 @@ private fun SettingsTab(
     onAutoApplyDelayChange: (String) -> Unit,
     onAutoDisableHotspotChange: (Boolean) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
-    onSaveSystemSnapshot: () -> Unit,
-    onRestoreSystemSnapshot: () -> Unit,
     onErrorNotificationsChange: (Boolean) -> Unit,
     onPreflight: () -> Unit,
     onDiagnostics: () -> Unit,
@@ -1248,12 +1251,6 @@ private fun SettingsTab(
         onAutoApplyDelayChange = onAutoApplyDelayChange,
         onAutoDisableHotspotChange = onAutoDisableHotspotChange,
         onOpenAccessibilitySettings = onOpenAccessibilitySettings
-    )
-
-    SystemStateSnapshotSection(
-        state = state,
-        onSave = onSaveSystemSnapshot,
-        onRestore = onRestoreSystemSnapshot
     )
 
     Section(title = stringResource(R.string.section_notifications)) {
@@ -1321,10 +1318,11 @@ private fun SettingsTab(
 }
 
 @Composable
-private fun SystemStateSnapshotSection(
+private fun SystemStateTab(
     state: CodecFixScreenState,
     onSave: () -> Unit,
-    onRestore: () -> Unit
+    onRestore: () -> Unit,
+    onOpenConnection: () -> Unit
 ) {
     val snapshot = state.savedSystemSnapshot
     val diff = state.systemStateDiff
@@ -1332,6 +1330,10 @@ private fun SystemStateSnapshotSection(
         title = stringResource(R.string.section_stealth_snapshot),
         subtitle = stringResource(R.string.stealth_snapshot_description)
     ) {
+        CodecFixScreenRules.profileConnectionHint(state.adbEnabled, state.connectionState)
+            ?.let { hint ->
+                ConnectionHintRow(hint = hint, onOpenConnection = onOpenConnection)
+            }
         if (snapshot == null) {
             Text(
                 text = stringResource(R.string.stealth_snapshot_empty),
@@ -1395,6 +1397,78 @@ private fun SystemStateSnapshotSection(
             )
         }
     }
+
+    if (snapshot != null) {
+        val missingA11y = diff?.missingAccessibility.orEmpty().toSet()
+        val missingNotif = diff?.missingNotificationListeners.orEmpty().toSet()
+        Section(title = stringResource(R.string.stealth_snapshot_details_title)) {
+            SnapshotDetailRow(
+                label = stringResource(R.string.stealth_snapshot_home_label),
+                items = listOfNotNull(snapshot.homeComponent),
+                missing = if (diff?.homeChanged == true && snapshot.homeComponent != null) {
+                    setOf(snapshot.homeComponent)
+                } else {
+                    emptySet()
+                }
+            )
+            SectionDivider()
+            SnapshotDetailRow(
+                label = stringResource(R.string.stealth_snapshot_a11y_label),
+                items = snapshot.accessibilityServices,
+                missing = missingA11y
+            )
+            SectionDivider()
+            SnapshotDetailRow(
+                label = stringResource(R.string.stealth_snapshot_notif_label),
+                items = snapshot.notificationListeners,
+                missing = missingNotif
+            )
+        }
+    }
+}
+
+@Composable
+private fun SnapshotDetailRow(
+    label: String,
+    items: List<String>,
+    missing: Set<String>
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (items.isEmpty()) {
+            Text(
+                text = stringResource(R.string.stealth_snapshot_list_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val missingTag = stringResource(R.string.stealth_snapshot_item_missing)
+            items.forEach { component ->
+                val isMissing = component in missing
+                val shortName = formatSnapshotComponent(component)
+                Text(
+                    text = if (isMissing) "$shortName — $missingTag" else shortName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isMissing) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun formatSnapshotComponent(component: String): String {
+    val pkg = SystemStateParser.packageOf(component)
+    val cls = component.substringAfter('/', "").substringAfterLast('.')
+    return if (cls.isNotEmpty()) "$pkg ($cls)" else pkg
 }
 
 @Composable
