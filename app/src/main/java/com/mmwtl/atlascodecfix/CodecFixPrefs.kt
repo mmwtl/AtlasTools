@@ -148,6 +148,13 @@ class CodecFixPrefs(context: Context) {
             else putInt(KEY_LAST_TELNET_PORT, value)
         }
 
+    var systemStateSnapshot: SystemStateSnapshot?
+        get() = SystemStateSnapshot.fromJson(prefs.getString(KEY_SYSTEM_STATE_SNAPSHOT, null))
+        set(value) = prefs.edit {
+            if (value == null) remove(KEY_SYSTEM_STATE_SNAPSHOT)
+            else putString(KEY_SYSTEM_STATE_SNAPSHOT, value.toJson())
+        }
+
     private companion object {
         private const val KEY_ADB_ENABLED = "adb_enabled"
         private const val KEY_ADB_HOST = "adb_host"
@@ -172,6 +179,7 @@ class CodecFixPrefs(context: Context) {
         private const val MAX_BT_DETAIL_CHARS = 240
         private const val KEY_LAST_TELNET_HOST = "last_telnet_host"
         private const val KEY_LAST_TELNET_PORT = "last_telnet_port"
+        private const val KEY_SYSTEM_STATE_SNAPSHOT = "system_state_snapshot"
         private const val DEFAULT_ADB_HOST = "localhost"
     }
 }

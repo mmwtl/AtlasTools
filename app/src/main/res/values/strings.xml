@@ -251,4 +251,25 @@
     <string name="risk_confirmation_title">Подтвердите риск</string>
     <string name="experimental_warning">%1$s содержит возможности и camera-профили других платформ. Неподдерживаемые режимы могут нарушить работу медиа или камеры.</string>
     <string name="risky_warning">Preflight не смог уверенно подтвердить совместимость устройства. Продолжить ручное применение %1$s?</string>
+
+    <string name="section_stealth_snapshot">Снимок разрешений (сервисный режим)</string>
+    <string name="stealth_snapshot_description">Сохраняет службы спецвозможностей, доступ к уведомлениям и домашний экран, чтобы быстро вернуть их после скрытия приложений.</string>
+    <string name="stealth_snapshot_empty">Снимок ещё не сохранён. Нажмите «Сохранить сейчас» или дождитесь подключения ADB.</string>
+    <string name="stealth_snapshot_summary">Спецвозможности: %1$d · Уведомления: %2$d · HOME: %3$s</string>
+    <string name="stealth_snapshot_home_unknown">не задан</string>
+    <string name="stealth_snapshot_diff_ok">Текущее состояние совпадает со снимком.</string>
+    <string name="stealth_snapshot_diff_missing">Слетело: %1$s</string>
+    <string name="stealth_snapshot_diff_a11y">спецвозможности (%1$d)</string>
+    <string name="stealth_snapshot_diff_notif">уведомления (%1$d)</string>
+    <string name="stealth_snapshot_diff_home">домашний экран</string>
+    <string name="action_snapshot_save">Сохранить сейчас</string>
+    <string name="action_snapshot_restore">Восстановить</string>
+    <string name="stealth_snapshot_saving">Сохраняю снимок разрешений…</string>
+    <string name="stealth_snapshot_saved">Снимок разрешений сохранён</string>
+    <string name="stealth_snapshot_save_failed">Не удалось прочитать системные разрешения</string>
+    <string name="stealth_snapshot_restoring">Восстанавливаю системные разрешения…</string>
+    <string name="stealth_snapshot_restored">Разрешения восстановлены</string>
+    <string name="stealth_snapshot_nothing_to_restore">Все доступные разрешения уже активны</string>
+    <string name="stealth_snapshot_restored_with_skipped">Восстановлено; пропущены отключённые пакеты (%1$d)</string>
+    <string name="stealth_snapshot_restore_failed">Не удалось восстановить разрешения</string>
 </resources>

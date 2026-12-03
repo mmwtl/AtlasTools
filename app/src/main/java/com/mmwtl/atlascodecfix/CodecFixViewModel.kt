@@ -50,6 +50,7 @@ class CodecFixViewModel(
 
                 _state.update { it.copy(status = text(R.string.checking_current_fix)) }
                 refreshCurrentVariantLocked()
+                refreshSystemSnapshotSilently()
             }
         }
     }
@@ -157,6 +158,7 @@ class CodecFixViewModel(
             val status = text(if (connected) R.string.adb_connected else R.string.adb_connect_failed)
             if (!connected) notifyError(text(R.string.error_title_adb_connection), status)
             _state.update { it.copy(status = status) }
+            if (connected) refreshSystemSnapshotSilently()
         }
     }
 
@@ -754,6 +756,75 @@ class CodecFixViewModel(
     fun setCodecAudioFilter(enabled: Boolean) = _state.update { it.copy(showAudioCodecs = enabled) }
     fun setCodecVideoFilter(enabled: Boolean) = _state.update { it.copy(showVideoCodecs = enabled) }
 
+    fun saveSystemSnapshot() {
+        if (_state.value.isBusy) return
+        if (!app.prefs.adbEnabled) {
+            _state.update { it.copy(status = text(R.string.adb_disabled_message)) }
+            return
+        }
+        launchOperation(text(R.string.stealth_snapshot_saving)) {
+            val result = app.systemStateRepository.capture(manual = true)
+            _state.update {
+                it.copy(
+                    savedSystemSnapshot = result.snapshot,
+                    systemStateDiff = result.diff,
+                    status = text(
+                        if (result.success) R.string.stealth_snapshot_saved
+                        else R.string.stealth_snapshot_save_failed
+                    )
+                )
+            }
+        }
+    }
+
+    fun restoreSystemSnapshot() {
+        if (_state.value.isBusy) return
+        if (!app.prefs.adbEnabled) {
+            _state.update { it.copy(status = text(R.string.adb_disabled_message)) }
+            return
+        }
+        launchOperation(text(R.string.stealth_snapshot_restoring)) {
+            val result = app.systemStateRepository.restore()
+            if (result.success) {
+                if (app.prefs.autoWorkEnabled) {
+                    AutoApplyScheduler.ensureScheduled(app)
+                }
+                if (app.prefs.autoBtFallbackEnabled) {
+                    BtFallbackScheduler.ensureBootScheduled(app)
+                }
+                app.btFallbackMonitor.syncRegistration()
+            }
+            val message = when {
+                !result.success -> text(R.string.stealth_snapshot_restore_failed)
+                result.skippedDisabledPackages.isNotEmpty() -> app.getString(
+                    R.string.stealth_snapshot_restored_with_skipped,
+                    result.skippedDisabledPackages.size
+                )
+                result.anythingRestored -> text(R.string.stealth_snapshot_restored)
+                else -> text(R.string.stealth_snapshot_nothing_to_restore)
+            }
+            _state.update {
+                it.copy(
+                    savedSystemSnapshot = app.prefs.systemStateSnapshot,
+                    systemStateDiff = result.diffAfter,
+                    status = message
+                )
+            }
+        }
+    }
+
+    private suspend fun refreshSystemSnapshotSilently() {
+        val result = app.systemStateRepository.capture(manual = false)
+        if (result.success) {
+            _state.update {
+                it.copy(
+                    savedSystemSnapshot = result.snapshot,
+                    systemStateDiff = result.diff
+                )
+            }
+        }
+    }
+
     private fun initialState(): CodecFixScreenState {
         val prefs = app.prefs
         return CodecFixScreenState(
@@ -775,7 +846,8 @@ class CodecFixViewModel(
             autoBtFallback = prefs.autoBtFallback,
             btStatus = app.btFallbackStatus.value,
             btLastRun = app.btFallbackLastRun.value,
-            selectedVariant = prefs.selectedVariant
+            selectedVariant = prefs.selectedVariant,
+            savedSystemSnapshot = prefs.systemStateSnapshot
         )
     }
 
@@ -967,7 +1039,9 @@ data class CodecFixScreenState(
     val autoBtFallback: Boolean = false,
     /** `null` until the Bluetooth / CarPlay state has been read from the device. */
     val btStatus: BtFallbackStatus? = null,
-    val btLastRun: BtFallbackLastRun? = null
+    val btLastRun: BtFallbackLastRun? = null,
+    val savedSystemSnapshot: SystemStateSnapshot? = null,
+    val systemStateDiff: SystemStateDiff? = null
 ) {
     val effectiveAutoApplyVariant: HevcCodecFixVariant
         get() = selectedVariant

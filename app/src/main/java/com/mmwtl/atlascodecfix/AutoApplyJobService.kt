@@ -150,6 +150,9 @@ class AutoApplyJobService : JobService() {
             }
         }
 
+        // Best-effort snapshot of system permissions while ADB is already connected.
+        runCatching { app.systemStateRepository.capture(manual = false) }
+
         if (finalMessages.isNotEmpty()) {
             val message = finalMessages.joinToString("\n")
             Log.w(TAG, message)

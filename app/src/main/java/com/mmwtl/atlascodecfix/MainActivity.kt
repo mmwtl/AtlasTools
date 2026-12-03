@@ -150,6 +150,8 @@ class MainActivity : ComponentActivity() {
                     onBtRefresh = viewModel::refreshBtStatus,
                     onBtRunManual = viewModel::runBtFallbackManual,
                     onAutoBtFallbackChange = viewModel::setAutoBtFallback,
+                    onSaveSystemSnapshot = viewModel::saveSystemSnapshot,
+                    onRestoreSystemSnapshot = viewModel::restoreSystemSnapshot,
                     onConfirmApply = viewModel::confirmApply,
                     onDismissConfirmation = viewModel::dismissApplyConfirmation
                 )
@@ -236,6 +238,8 @@ private fun CodecFixScreen(
     onBtRefresh: () -> Unit,
     onBtRunManual: () -> Unit,
     onAutoBtFallbackChange: (Boolean) -> Unit,
+    onSaveSystemSnapshot: () -> Unit,
+    onRestoreSystemSnapshot: () -> Unit,
     onConfirmApply: () -> Unit,
     onDismissConfirmation: () -> Unit
 ) {
@@ -387,6 +391,8 @@ private fun CodecFixScreen(
                                     onAutoApplyDelayChange = onAutoApplyDelayChange,
                                     onAutoDisableHotspotChange = onAutoDisableHotspotChange,
                                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                                    onSaveSystemSnapshot = onSaveSystemSnapshot,
+                                    onRestoreSystemSnapshot = onRestoreSystemSnapshot,
                                     onErrorNotificationsChange = onErrorNotificationsChange,
                                     onPreflight = onPreflight,
                                     onDiagnostics = onDiagnostics,
@@ -1212,6 +1218,8 @@ private fun SettingsTab(
     onAutoApplyDelayChange: (String) -> Unit,
     onAutoDisableHotspotChange: (Boolean) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onSaveSystemSnapshot: () -> Unit,
+    onRestoreSystemSnapshot: () -> Unit,
     onErrorNotificationsChange: (Boolean) -> Unit,
     onPreflight: () -> Unit,
     onDiagnostics: () -> Unit,
@@ -1240,6 +1248,12 @@ private fun SettingsTab(
         onAutoApplyDelayChange = onAutoApplyDelayChange,
         onAutoDisableHotspotChange = onAutoDisableHotspotChange,
         onOpenAccessibilitySettings = onOpenAccessibilitySettings
+    )
+
+    SystemStateSnapshotSection(
+        state = state,
+        onSave = onSaveSystemSnapshot,
+        onRestore = onRestoreSystemSnapshot
     )
 
     Section(title = stringResource(R.string.section_notifications)) {
@@ -1303,6 +1317,83 @@ private fun SettingsTab(
             enabled = !state.isBusy,
             onCheckedChange = onSkipCompatibilityCheckChange
         )
+    }
+}
+
+@Composable
+private fun SystemStateSnapshotSection(
+    state: CodecFixScreenState,
+    onSave: () -> Unit,
+    onRestore: () -> Unit
+) {
+    val snapshot = state.savedSystemSnapshot
+    val diff = state.systemStateDiff
+    Section(
+        title = stringResource(R.string.section_stealth_snapshot),
+        subtitle = stringResource(R.string.stealth_snapshot_description)
+    ) {
+        if (snapshot == null) {
+            Text(
+                text = stringResource(R.string.stealth_snapshot_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val homeLabel = snapshot.homeComponent?.let(SystemStateParser::packageOf)
+                ?: stringResource(R.string.stealth_snapshot_home_unknown)
+            Text(
+                text = stringResource(
+                    R.string.stealth_snapshot_summary,
+                    snapshot.accessibilityServices.size,
+                    snapshot.notificationListeners.size,
+                    homeLabel
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (diff != null) {
+                val diffText = if (!diff.hasChanges) {
+                    stringResource(R.string.stealth_snapshot_diff_ok)
+                } else {
+                    val parts = buildList {
+                        if (diff.homeChanged) add(stringResource(R.string.stealth_snapshot_diff_home))
+                        if (diff.missingAccessibility.isNotEmpty()) {
+                            add(stringResource(R.string.stealth_snapshot_diff_a11y, diff.missingAccessibility.size))
+                        }
+                        if (diff.missingNotificationListeners.isNotEmpty()) {
+                            add(stringResource(R.string.stealth_snapshot_diff_notif, diff.missingNotificationListeners.size))
+                        }
+                    }
+                    stringResource(R.string.stealth_snapshot_diff_missing, parts.joinToString(", "))
+                }
+                Text(
+                    text = diffText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (diff.hasChanges) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SecondaryActionButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_snapshot_save),
+                enabled = state.adbEnabled && !state.isBusy,
+                onClick = onSave
+            )
+            PrimaryActionButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_snapshot_restore),
+                enabled = state.adbEnabled && !state.isBusy && snapshot != null,
+                onClick = onRestore
+            )
+        }
     }
 }
 

@@ -22,6 +22,8 @@ class CodecFixApp : Application() {
         private set
     lateinit var hotspotRepository: HotspotRepository
         private set
+    lateinit var systemStateRepository: SystemStateSnapshotRepository
+        private set
     @Volatile
     var hotspotDisabledInProcess: Boolean = false
     val btFallbackLoopGuard = BtFallbackLoopGuard()
@@ -51,6 +53,11 @@ class CodecFixApp : Application() {
         )
         btFallbackRepository = BtFallbackRepository(adbClient)
         hotspotRepository = HotspotRepository(adbClient)
+        systemStateRepository = SystemStateSnapshotRepository(
+            adb = adbClient,
+            prefs = prefs,
+            isPackageEnabled = ::isPackageEnabled
+        )
         btFallbackMonitor = BtFallbackMonitor(this)
         errorNotifier = ErrorNotifier(this, prefs)
         manualApplyNotifier = ManualApplyNotifier(this)
@@ -135,6 +142,11 @@ class CodecFixApp : Application() {
     private fun isDebuggablePackage(packageName: String): Boolean {
         val info = applicationInfo(packageName) ?: return false
         return info.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+
+    fun isPackageEnabled(packageName: String): Boolean {
+        val info = applicationInfo(packageName) ?: return false
+        return info.enabled
     }
 
     private fun applicationInfo(packageName: String): ApplicationInfo? = try {
